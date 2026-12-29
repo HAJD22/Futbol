@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma Fútbol: local contra visitante</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef0fb;--card:#fff;--ink:#17163a;--mute:#66658a;--track:#e4e4f3;--loc:#5b3df5;--vis:#ff5d73;--g:#10a866;--e:#e59a00;--p:#e0364f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#100f24;--card:#1b1a38;--ink:#efeeff;--mute:#a6a5cc;--track:#2d2b56;--loc:#8d78ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif}
+header{background:linear-gradient(120deg,#4a2fe0,#b23ad6 55%,#ff5d73);color:#fff;padding:24px 16px 56px;text-align:center}
+h1{margin:0;font-size:2rem;font-weight:800}h2{font-size:1.1rem;margin:0 0 12px}
+main{max-width:760px;margin:-36px auto 0;padding:0 12px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 20px #1b107018}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{font-size:.85rem;color:var(--mute)}
+select{display:block;width:100%;font:inherit;padding:10px;border-radius:10px;border:2px solid var(--track);background:var(--card);color:var(--ink)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.team{border-top:6px solid var(--loc);min-width:0}.team.v{border-color:var(--vis)}
+.big{font-size:1.25rem;font-weight:800}
+.r{display:inline-block;width:25px;line-height:25px;margin:2px;border-radius:50%;color:#fff;font-weight:600;font-size:.8rem}
+.G{background:var(--g)}.E{background:var(--e)}.P{background:var(--p)}
+.row{margin-bottom:12px}.row p{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px;font-weight:600}
+.row p span:nth-child(2){color:var(--mute);font-weight:400;text-align:center}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.bar{height:10px;background:var(--track);border-radius:9px;overflow:hidden;display:flex}.bar:first-child{justify-content:flex-end}
+.bar i{background:var(--loc)}.bar+.bar i{background:var(--vis)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border-radius:14px;padding:14px;text-align:center;color:#fff}.tile b{display:block;font-size:2rem}
+.hi{background:var(--g)}.mid{background:#a86f00}.lo{background:#5d6285}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
+small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
+</style>
+</head>
+<body>
+<header><h1>⚽ Forma Fútbol</h1><div id="fecha">Cargando datos…</div></header>
+<main>
+<div class="card grid">
+<label>Liga<select id="liga"></select></label>
+<label>Partidos<select id="n"><option value="5">Últimos 5</option><option value="10">Últimos 10</option></select></label>
+<label>🏠 Equipo local<select id="a"></select></label>
+<label>✈️ Equipo visitante<select id="b"></select></label>
+</div>
+<div id="out"></div>
+<footer>
+<p>Football data provided by the Football-Data.org API</p>
+<p>Solo partidos de liga. Los porcentajes muestran lo ocurrido, no la probabilidad del próximo partido. Solo mayores de 18 años. Ayuda con el juego en Australia: 1800 858 858.</p>
+</footer>
+</main>
+<script>
+const $=i=>document.getElementById(i);let D,T=[];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const opts=a=>a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
+function stats(equipo,lado){
+ const m=D.ligas[$('liga').value].partidos.filter(p=>p[lado]===equipo).sort((x,y)=>y[0].localeCompare(x[0])).slice(0,+$('n').value);
+ const k=m.length,gf=p=>p[lado===1?3:4],gc=p=>p[lado===1?4:3];
+ const pc=f=>k?Math.round(m.filter(f).length*100/k):0,av=f=>k?m.reduce((s,p)=>s+f(p),0)/k:0;
+ return {equipo,m,k,res:p=>gf(p)>gc(p)?'G':gf(p)<gc(p)?'P':'E',
+  gana:pc(p=>gf(p)>gc(p)),empata:pc(p=>gf(p)===gc(p)),gf:av(gf),gc:av(gc),
+  o15:pc(p=>p[3]+p[4]>1),o25:pc(p=>p[3]+p[4]>2),btts:pc(p=>p[3]>0&&p[4]>0),cero:pc(p=>gc(p)===0)};
+}
+const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos</small><div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
+function fila(nombre,x,y,max,suf){
+ const t=v=>suf?v+suf:v.toFixed(2);
+ return `<div class="row"><p><span>${t(x)}</span><span>${nombre}</span><span>${t(y)}</span></p><div class="bars"><div class="bar"><i style="width:${Math.min(100,x*100/max)}%"></i></div><div class="bar"><i style="width:${Math.min(100,y*100/max)}%"></i></div></div></div>`;
+}
+const tile=(nombre,v)=>`<div class="tile ${v>=70?'hi':v>=40?'mid':'lo'}"><b>${v}%</b>${nombre}</div>`;
+const lista=s=>`<div class="card"><h2>${esc(s.equipo)}</h2><table>${s.m.map(p=>`<tr><td><span class="r ${s.res(p)}">${s.res(p)}</span></td><td>${esc(p[1])} <b>${esc(p[3])}-${esc(p[4])}</b> ${esc(p[2])}<br><small>${esc(p[0])}</small></td></tr>`).join('')}</table></div>`;
+function pintar(){
+ const x=T[$('a').value],y=T[$('b').value];
+ if(!x||!y||x===y){$('out').innerHTML='<div class="card">Elige dos equipos distintos con partidos jugados.</div>';return}
+ const a=stats(x,1),b=stats(y,2);
+ if(!a.k||!b.k){$('out').innerHTML='<div class="card">Uno de los equipos todavía no tiene partidos en esa condición.</div>';return}
+ const med=c=>Math.round((a[c]+b[c])/2),gmax=Math.max(3,a.gf,a.gc,b.gf,b.gc);
+ $('out').innerHTML=`<div class="duo">${cab(a,'','En casa')}${cab(b,'v','Fuera')}</div>
+ <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
+ <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',med('o15'))}${tile('Más de 2.5 goles',med('o25'))}${tile('Ambos marcan',med('btts'))}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. Muestra pequeña: compárala siempre con la cuota.</small></p></div>
+ ${lista(a)}${lista(b)}`;
+}
+function ligas(){
+ T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
+ $('a').innerHTML=$('b').innerHTML=opts(T);$('b').value=T.length>1?1:0;pintar();
+}
+fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
+ $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
+ $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
+ $('liga').onchange=ligas;$('n').onchange=$('a').onchange=$('b').onchange=pintar;ligas();
+}).catch(()=>$('fecha').textContent='No se pudieron cargar los datos.');
+</script>
+</body>
+</html>
