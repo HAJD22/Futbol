@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "0 20 * * *"   # 6:00 a. m. en Brisbane
+    - cron: "0 22 * * *"   # 8:00 a. m. en Brisbane
 permissions:
   contents: read
   pages: write
