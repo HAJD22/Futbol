@@ -1,7 +1,7 @@
 import json, os, urllib.request
 from datetime import datetime, timezone
 
-LIGAS = {"PL": "Premier League", "PD": "La Liga"}
+LIGAS = {"PL": "Premier League", "PD": "La Liga", "BL1": "Bundesliga", "SA": "Serie A", "FL1": "Ligue 1"}
 salida = {"actualizado": datetime.now(timezone.utc).isoformat(), "ligas": []}
 
 for codigo, nombre in LIGAS.items():
