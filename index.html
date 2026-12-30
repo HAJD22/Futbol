@@ -29,6 +29,7 @@ select{display:block;width:100%;font:inherit;padding:10px;border-radius:10px;bor
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .tile{border-radius:14px;padding:14px;text-align:center;color:#fff}.tile b{display:block;font-size:2rem}
 .hi{background:var(--g)}.mid{background:#a86f00}.lo{background:#5d6285}
+.pos th,.pos td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--track)}.pos td:nth-child(2){text-align:left}.sl{background:#5b3df533}.sv{background:#ff5d7340}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
 small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
 </style>
@@ -60,13 +61,19 @@ function stats(equipo,lado){
   gana:pc(p=>gf(p)>gc(p)),empata:pc(p=>gf(p)===gc(p)),gf:av(gf),gc:av(gc),
   o15:pc(p=>p[3]+p[4]>1),o25:pc(p=>p[3]+p[4]>2),btts:pc(p=>p[3]>0&&p[4]>0),cero:pc(p=>gc(p)===0)};
 }
-const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos</small><div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
+const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos${puesto(s.equipo)}</small><div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
 function fila(nombre,x,y,max,suf){
  const t=v=>suf?v+suf:v.toFixed(2);
  return `<div class="row"><p><span>${t(x)}</span><span>${nombre}</span><span>${t(y)}</span></p><div class="bars"><div class="bar"><i style="width:${Math.min(100,x*100/max)}%"></i></div><div class="bar"><i style="width:${Math.min(100,y*100/max)}%"></i></div></div></div>`;
 }
 const tile=(nombre,v)=>`<div class="tile ${v>=70?'hi':v>=40?'mid':'lo'}"><b>${v}%</b>${nombre}</div>`;
 const lista=s=>`<div class="card"><h2>${esc(s.equipo)}</h2><table>${s.m.map(p=>`<tr><td><span class="r ${s.res(p)}">${s.res(p)}</span></td><td>${esc(p[1])} <b>${esc(p[3])}-${esc(p[4])}</b> ${esc(p[2])}<br><small>${esc(p[0])}</small></td></tr>`).join('')}</table></div>`;
+const posiciones=()=>D.ligas[$('liga').value].tabla||[];
+function puesto(e){const f=posiciones().find(f=>f[1]===e);return f?` · ${f[0]}.º en la liga`:''}
+function clasificacion(x,y){
+ const t=posiciones();if(!t.length)return '';
+ return `<div class="card" style="overflow-x:auto"><h2>Tabla de posiciones</h2><table class="pos"><tr>${['#','Equipo','PJ','G','E','P','GF','GC','DG','Pts'].map(h=>`<th>${h}</th>`).join('')}</tr>${t.map(f=>`<tr class="${f[1]===x?'sl':f[1]===y?'sv':''}">${f.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
 function pintar(){
  const x=T[$('a').value],y=T[$('b').value];
  if(!x||!y||x===y){$('out').innerHTML='<div class="card">Elige dos equipos distintos con partidos jugados.</div>';return}
@@ -76,6 +83,7 @@ function pintar(){
  $('out').innerHTML=`<div class="duo">${cab(a,'','En casa')}${cab(b,'v','Fuera')}</div>
  <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
  <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',med('o15'))}${tile('Más de 2.5 goles',med('o25'))}${tile('Ambos marcan',med('btts'))}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. Muestra pequeña: compárala siempre con la cuota.</small></p></div>
+ ${clasificacion(x,y)}
  ${lista(a)}${lista(b)}`;
 }
 function ligas(){
