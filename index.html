@@ -30,6 +30,7 @@ select,input{display:block;width:100%;font:inherit;padding:10px;border-radius:10
 .tile{border-radius:14px;padding:14px;text-align:center;color:#fff}.tile b{display:block;font-size:2rem}
 .hi{background:var(--g)}.mid{background:#a86f00}.lo{background:#5d6285}
 .pos th,.pos td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--track)}.pos td:nth-child(2){text-align:left}.sl{background:#5b3df533}.sv{background:#ff5d7340}
+button{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
 small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
 </style>
@@ -44,6 +45,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <label>Partidos del local en casa<input id="na" type="number" min="1" max="38" value="10"></label>
 <label>Partidos del visitante fuera<input id="nb" type="number" min="1" max="38" value="10"></label>
 </div>
+<div class="card" id="prox" style="max-height:320px;overflow:auto"></div>
 <div id="out"></div>
 <footer>
 <p>Football data provided by the Football-Data.org API</p>
@@ -77,18 +79,42 @@ function clasificacion(x,y){
  const t=posiciones();if(!t.length)return '';
  return `<div class="card" style="overflow-x:auto"><h2>Tabla de posiciones</h2><table class="pos"><tr>${['#','Equipo','PJ','G','E','P','GF','GC','DG','Pts'].map(h=>`<th>${h}</th>`).join('')}</tr>${t.map(f=>`<tr class="${f[1]===x?'sl':f[1]===y?'sv':''}">${f.map((v,i)=>`<td>${i===1?escudo(v,20):''}${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
-function modelo(a,b){
- const todos=D.ligas[$('liga').value].partidos,media=i=>todos.reduce((s,p)=>s+p[i],0)/todos.length;
- const h=media(3),v=media(4);if(!h||!v)return '';
- const l=a.gf*b.gc/h,m=b.gf*a.gc/v;
+function calc(l,m){
  const dist=x=>{let p=Math.exp(-x);const r=[p];for(let k=1;k<=15;k++)r.push(p*=x/k);return r};
- const P=dist(l),Q=dist(m),r=[0,0,0,0,0,0];let tot=0;
- P.forEach((p,i)=>Q.forEach((q,j)=>{const z=p*q;tot+=z;
-  [i>j,i===j,i<j,i+j>1,i+j>2,i>0&&j>0].forEach((ok,k)=>{if(ok)r[k]+=z})}));
- const nombres=['Gana local','Empate','Gana visitante','Más de 1.5 goles','Más de 2.5 goles','Ambos marcan'];
- return `<div class="card"><h2>Modelo de cuotas (Poisson)</h2><p>Goles esperados: <b>${l.toFixed(2)}</b> ${esc(a.equipo)} · <b>${m.toFixed(2)}</b> ${esc(b.equipo)}</p>
- <table><tr><td><b>Mercado</b></td><td><b>Probabilidad</b></td><td><b>Cuota sin margen</b></td></tr>${nombres.map((n,k)=>{const p=r[k]/tot;return `<tr><td>${n}</td><td>${(p*100).toFixed(0)}%</td><td><b>${p>0.01?(1/p).toFixed(2):'—'}</b></td></tr>`}).join('')}</table>
- <p><small>Usa ${a.k} partidos del local en casa y ${b.k} del visitante fuera, frente al promedio de la liga. No considera lesiones ni alineaciones. No es una predicción segura.${Math.min(a.k,b.k)<8?' <b>⚠️ Muy pocos partidos: resultado poco fiable.</b>':''}</small></p></div>`;
+ const P=dist(l),Q=dist(m),r=Array(11).fill(0),marc=[];let tot=0;
+ P.forEach((p,i)=>Q.forEach((q,j)=>{const z=p*q;tot+=z;marc.push([`${i}-${j}`,z]);
+  cumple(i,j).forEach((ok,k)=>{if(ok)r[k]+=z})}));
+ return {r:r.map(x=>x/tot),marc:marc.sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>[x[0],x[1]/tot])};
+}
+const cumple=(i,j)=>[i>j,i===j,i<j,i+j>1,i+j>2,i>0&&j>0,i+j<3,i+j<4,i>=j,i<=j,i!==j];
+const MERCADOS=['Gana local','Empate','Gana visitante','Más de 1.5 goles','Más de 2.5 goles','Ambos marcan','Menos de 2.5 goles','Menos de 3.5 goles','Local o empate (1X)','Visitante o empate (X2)','Local o visitante (12)'];
+const media=(a,f)=>a.reduce((s,p)=>s+f(p),0)/a.length;
+function modelo(a,b){
+ const todos=D.ligas[$('liga').value].partidos,h=media(todos,p=>p[3]),v=media(todos,p=>p[4]);if(!h||!v)return '';
+ const l=a.gf*b.gc/h,m=b.gf*a.gc/v,c=calc(l,m);
+ return `<div class="card" style="overflow-x:auto"><h2>Modelo de cuotas y comparador</h2><p>Goles esperados: <b>${l.toFixed(2)}</b> ${esc(a.equipo)} · <b>${m.toFixed(2)}</b> ${esc(b.equipo)}</p>
+ <table><tr><td><b>Mercado</b></td><td><b>Prob.</b></td><td><b>Cuota sin margen</b></td><td><b>Tu cuota</b></td></tr>${MERCADOS.map((n,k)=>{const p=c.r[k],q=p>0.01?(1/p).toFixed(2):'';return `<tr><td>${n}</td><td>${(p*100).toFixed(0)}%</td><td><b>${q||'—'}</b></td><td><input data-c="${q}" inputmode="decimal" aria-label="Tu cuota: ${n}" style="width:75px;padding:4px"><small></small></td></tr>`}).join('')}</table>
+ <p>Marcadores más probables: ${c.marc.map(x=>`<b>${x[0]}</b> (${(x[1]*100).toFixed(0)}%)`).join(' · ')}</p>
+ <p><small>Usa ${a.k} partidos del local en casa y ${b.k} del visitante fuera. No considera lesiones ni alineaciones. Que una casa pague más no asegura ventaja: el modelo puede estar equivocado.${Math.min(a.k,b.k)<8?' <b>⚠️ Muy pocos partidos.</b>':''}</small></p></div>`;
+}
+function prueba(){
+ const todos=D.ligas[$('liga').value].partidos,N=Math.max(5,Math.floor(+$('na').value)||10),R=[];
+ const orden=[...todos].sort((x,y)=>x[0].localeCompare(y[0]));
+ for(const p of orden){
+  const antes=orden.filter(q=>q[0]<p[0]),A=antes.filter(q=>q[1]===p[1]).slice(-N),B=antes.filter(q=>q[2]===p[2]).slice(-N);
+  if(A.length<5||B.length<5)continue;
+  const h=media(antes,q=>q[3]),v=media(antes,q=>q[4]);if(!h||!v)continue;
+  const r=calc(media(A,q=>q[3])*media(B,q=>q[3])/h,media(B,q=>q[4])*media(A,q=>q[4])/v).r;
+  const fav=[0,1,2].reduce((x,y)=>r[y]>r[x]?y:x),real=cumple(p[3],p[4]);
+  R.push([[r[fav],real[fav]],[r[3],real[3]],[r[4],real[4]],[r[5],real[5]]]);
+ }
+ if(R.length<20)return `<div class="card"><h2>Prueba del modelo</h2><p>Solo hay ${R.length} partidos evaluables en esta liga; se necesitan al menos 20.</p></div>`;
+ const pc=x=>(x*100).toFixed(0)+'%';
+ return `<div class="card"><h2>Prueba del modelo</h2><table><tr><td><b>Mercado</b></td><td><b>El modelo esperaba</b></td><td><b>Se cumplió</b></td></tr>${['Resultado favorito','Más de 1.5 goles','Más de 2.5 goles','Ambos marcan'].map((n,k)=>`<tr><td>${n}</td><td>${pc(media(R,x=>x[k][0]))}</td><td><b>${pc(media(R,x=>+x[k][1]))}</b></td></tr>`).join('')}</table><p><small>${R.length} partidos de esta liga, usando solo los datos anteriores a cada uno (mínimo 5 por equipo, máximo ${N}). Cuanto más se parezcan las dos columnas, mejor calibrado en promedio. No demuestra que dé ganancias.</small></p></div>`;
+}
+function proximos(){
+ const l=D.ligas[$('liga').value].proximos||[];
+ $('prox').innerHTML='<h2>📅 Próximos partidos</h2>'+(l.map((p,i)=>`<button data-p="${i}">${escudo(p[1],22)}${esc(p[1])} – ${escudo(p[2],22)}${esc(p[2])}<br><small>${new Date(p[0]).toLocaleString('es',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></button>`).join('')||'<p>No hay partidos programados.</p>');
 }
 function pintar(){
  const x=T[$('a').value],y=T[$('b').value];
@@ -100,17 +126,22 @@ function pintar(){
  <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
  <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',a.o15,b.o15)}${tile('Más de 2.5 goles',a.o25,b.o25)}${tile('Ambos marcan',a.btts,b.btts)}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. La cuota es 100 ÷ porcentaje: la mínima que compensaría si el próximo partido repitiera ese historial. No es una predicción y la muestra es pequeña.</small></p></div>
  ${modelo(a,b)}
+ ${prueba()}
  ${clasificacion(x,y)}
  ${lista(a)}${lista(b)}`;
 }
 function ligas(){
  T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
- $('a').innerHTML=$('b').innerHTML=opts(T);$('b').value=T.length>1?1:0;pintar();
+ $('a').innerHTML=$('b').innerHTML=opts(T);$('b').value=T.length>1?1:0;proximos();pintar();
 }
 fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
- $('liga').onchange=ligas;$('na').onchange=()=>{$('nb').value=$('na').value;pintar()};
+ $('liga').onchange=ligas;
+ $('prox').onclick=e=>{const btn=e.target.closest('[data-p]');if(!btn)return;const p=D.ligas[$('liga').value].proximos[btn.dataset.p];
+  if(!T.includes(p[1])||!T.includes(p[2]))return;$('a').value=T.indexOf(p[1]);$('b').value=T.indexOf(p[2]);pintar();$('out').scrollIntoView({behavior:'smooth'})};
+ $('out').oninput=e=>{const i=e.target;if(i.dataset.c===undefined)return;const q=parseFloat(i.value.replace(',','.')),j=+i.dataset.c;
+  i.nextElementSibling.textContent=q>1&&j?(q>j?' ▲ paga más':' ▼ paga menos'):''};$('na').onchange=()=>{$('nb').value=$('na').value;pintar()};
  $('nb').onchange=()=>{$('na').value=$('nb').value;pintar()};
  $('a').onchange=$('b').onchange=pintar;ligas();
 }).catch(()=>$('fecha').textContent='No se pudieron cargar los datos.');
