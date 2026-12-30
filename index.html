@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#eef0fb;--card:#fff;--ink:#17163a;--mute:#66658a;--track:#e4e4f3;--loc:#5b3df5;--vis:#ff5d73;--g:#10a866;--e:#e59a00;--p:#e0364f;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#100f24;--card:#1b1a38;--ink:#efeeff;--mute:#a6a5cc;--track:#2d2b56;--loc:#8d78ff;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(90deg,#5b3df555,var(--bg) 28%,var(--bg) 72%,#ff5d7355) fixed,var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif}
 header{background:linear-gradient(120deg,#4a2fe0,#b23ad6 55%,#ff5d73);color:#fff;padding:24px 16px 56px;text-align:center}
 h1{margin:0;font-size:2rem;font-weight:800}h2{font-size:1.1rem;margin:0 0 12px}
 main{max-width:760px;margin:-36px auto 0;padding:0 12px}
@@ -62,7 +62,8 @@ function stats(equipo,lado){
   gana:pc(p=>gf(p)>gc(p)),empata:pc(p=>gf(p)===gc(p)),gf:av(gf),gc:av(gc),
   o15:pc(p=>p[3]+p[4]>1),o25:pc(p=>p[3]+p[4]>2),btts:pc(p=>p[3]>0&&p[4]>0),cero:pc(p=>gc(p)===0)};
 }
-const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos${puesto(s.equipo)}</small><div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
+const escudo=(e,t)=>{const u=(D.ligas[$('liga').value].escudos||{})[e];return u?`<img src="${esc(u)}" alt="" width="${t}" height="${t}" style="object-fit:contain;vertical-align:middle;margin:4px" onerror="this.remove()">`:''};
+const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos${puesto(s.equipo)}</small>${escudo(s.equipo,64)}<div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
 function fila(nombre,x,y,max,suf){
  const t=v=>suf?v+suf:v.toFixed(2);
  return `<div class="row"><p><span>${t(x)}</span><span>${nombre}</span><span>${t(y)}</span></p><div class="bars"><div class="bar"><i style="width:${Math.min(100,x*100/max)}%"></i></div><div class="bar"><i style="width:${Math.min(100,y*100/max)}%"></i></div></div></div>`;
@@ -74,7 +75,7 @@ const posiciones=()=>D.ligas[$('liga').value].tabla||[];
 function puesto(e){const f=posiciones().find(f=>f[1]===e);return f?` · ${f[0]}.º en la liga`:''}
 function clasificacion(x,y){
  const t=posiciones();if(!t.length)return '';
- return `<div class="card" style="overflow-x:auto"><h2>Tabla de posiciones</h2><table class="pos"><tr>${['#','Equipo','PJ','G','E','P','GF','GC','DG','Pts'].map(h=>`<th>${h}</th>`).join('')}</tr>${t.map(f=>`<tr class="${f[1]===x?'sl':f[1]===y?'sv':''}">${f.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+ return `<div class="card" style="overflow-x:auto"><h2>Tabla de posiciones</h2><table class="pos"><tr>${['#','Equipo','PJ','G','E','P','GF','GC','DG','Pts'].map(h=>`<th>${h}</th>`).join('')}</tr>${t.map(f=>`<tr class="${f[1]===x?'sl':f[1]===y?'sv':''}">${f.map((v,i)=>`<td>${i===1?escudo(v,20):''}${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
 function modelo(a,b){
  const todos=D.ligas[$('liga').value].partidos,media=i=>todos.reduce((s,p)=>s+p[i],0)/todos.length;
@@ -109,7 +110,9 @@ function ligas(){
 fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
- $('liga').onchange=ligas;$('na').onchange=$('nb').onchange=$('a').onchange=$('b').onchange=pintar;ligas();
+ $('liga').onchange=ligas;$('na').onchange=()=>{$('nb').value=$('na').value;pintar()};
+ $('nb').onchange=()=>{$('na').value=$('nb').value;pintar()};
+ $('a').onchange=$('b').onchange=pintar;ligas();
 }).catch(()=>$('fecha').textContent='No se pudieron cargar los datos.');
 </script>
 </body>

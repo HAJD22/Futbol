@@ -19,7 +19,8 @@ for codigo, nombre in LIGAS.items():
     filas = [[p["utcDate"][:10], p["homeTeam"]["name"], p["awayTeam"]["name"],
               p["score"]["fullTime"]["home"], p["score"]["fullTime"]["away"]]
              for p in partidos if p["score"]["fullTime"]["home"] is not None]
-    salida["ligas"].append({"nombre": nombre, "partidos": filas, "tabla": tabla})
+    salida["ligas"].append({"nombre": nombre, "partidos": filas, "tabla": tabla,
+                            "escudos": {e["team"]["name"]: e["team"].get("crest") for e in general["table"]}})
 
 with open("datos.json", "w", encoding="utf-8") as f:
     json.dump(salida, f, ensure_ascii=False)
