@@ -66,7 +66,8 @@ function fila(nombre,x,y,max,suf){
  const t=v=>suf?v+suf:v.toFixed(2);
  return `<div class="row"><p><span>${t(x)}</span><span>${nombre}</span><span>${t(y)}</span></p><div class="bars"><div class="bar"><i style="width:${Math.min(100,x*100/max)}%"></i></div><div class="bar"><i style="width:${Math.min(100,y*100/max)}%"></i></div></div></div>`;
 }
-const tile=(nombre,v)=>`<div class="tile ${v>=70?'hi':v>=40?'mid':'lo'}"><b>${v}%</b>${nombre}</div>`;
+const cuota=v=>v?(100/v).toFixed(2):'—';
+const tile=(nombre,x,y)=>{const v=Math.round((x+y)/2);return `<div class="tile ${v>=70?'hi':v>=40?'mid':'lo'}"><b>${v}%</b>${nombre}<div style="font-size:1.15rem;font-weight:800;margin-top:6px">Cuota ${cuota(v)}</div><div style="font-size:.8rem">Local ${x}% · Visitante ${y}%</div></div>`};
 const lista=s=>`<div class="card"><h2>${esc(s.equipo)}</h2><table>${s.m.map(p=>`<tr><td><span class="r ${s.res(p)}">${s.res(p)}</span></td><td>${esc(p[1])} <b>${esc(p[3])}-${esc(p[4])}</b> ${esc(p[2])}<br><small>${esc(p[0])}</small></td></tr>`).join('')}</table></div>`;
 const posiciones=()=>D.ligas[$('liga').value].tabla||[];
 function puesto(e){const f=posiciones().find(f=>f[1]===e);return f?` · ${f[0]}.º en la liga`:''}
@@ -79,10 +80,10 @@ function pintar(){
  if(!x||!y||x===y){$('out').innerHTML='<div class="card">Elige dos equipos distintos con partidos jugados.</div>';return}
  const a=stats(x,1),b=stats(y,2);
  if(!a.k||!b.k){$('out').innerHTML='<div class="card">Uno de los equipos todavía no tiene partidos en esa condición.</div>';return}
- const med=c=>Math.round((a[c]+b[c])/2),gmax=Math.max(3,a.gf,a.gc,b.gf,b.gc);
+ const gmax=Math.max(3,a.gf,a.gc,b.gf,b.gc);
  $('out').innerHTML=`<div class="duo">${cab(a,'','En casa')}${cab(b,'v','Fuera')}</div>
  <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
- <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',med('o15'))}${tile('Más de 2.5 goles',med('o25'))}${tile('Ambos marcan',med('btts'))}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. Muestra pequeña: compárala siempre con la cuota.</small></p></div>
+ <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',a.o15,b.o15)}${tile('Más de 2.5 goles',a.o25,b.o25)}${tile('Ambos marcan',a.btts,b.btts)}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. La cuota es 100 ÷ porcentaje: la mínima que compensaría si el próximo partido repitiera ese historial. No es una predicción y la muestra es pequeña.</small></p></div>
  ${clasificacion(x,y)}
  ${lista(a)}${lista(b)}`;
 }
