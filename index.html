@@ -46,7 +46,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <main>
 <nav id="menu"><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="r">Apuestas</button><button data-v="g">Guía</button></nav>
 <div class="card grid sel">
-<label>Liga<select id="liga"></select></label>
+<label>Liga o copa <span id="logo"></span><select id="liga"></select></label>
 <label>🔎 Buscar local<input id="qa" list="eq" placeholder="Escribe el nombre"></label>
 <label>🔎 Buscar visitante<input id="qb" list="eq" placeholder="Escribe el nombre"></label>
 <datalist id="eq"></datalist><small id="aviso" role="status"></small>
@@ -66,7 +66,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <div class="card"><h2>Copia de seguridad</h2><p><small>Tus apuestas se guardan solo en este navegador. Copia este texto para respaldarlas, o pega una copia y restaura.</small></p><textarea id="rbk" rows="3" style="width:100%"></textarea><button id="rrest">Restaurar</button></div>
 </div>
 <div data-t="g"><div class="card"><h2>Cómo usar la web</h2>
-<p><b>Partidos:</b> elige un día y toca un partido para analizarlo.</p>
+<p><b>Partidos:</b> mira los de hoy o elige una competición y una jornada. Toca un partido para analizarlo.</p>
 <p><b>Rachas:</b> G ganó, E empató, P perdió. El más reciente va a la izquierda.</p>
 <p><b>Porcentajes:</b> cuántas veces ocurrió algo en los partidos analizados. No es la probabilidad segura del próximo.</p>
 <p><b>Cuota sin margen:</b> 1 dividido por la probabilidad. Si una casa paga más, no significa que vayas a ganar.</p>
@@ -139,18 +139,27 @@ function prueba(){
  const pc=x=>(x*100).toFixed(0)+'%';
  return `<div class="card"><h2>Prueba del modelo</h2><table><tr><td><b>Mercado</b></td><td><b>El modelo esperaba</b></td><td><b>Se cumplió</b></td></tr>${['Resultado favorito','Más de 1.5 goles','Más de 2.5 goles','Ambos marcan'].map((n,k)=>`<tr><td>${n}</td><td>${pc(media(R,x=>x[k][0]))}</td><td><b>${pc(media(R,x=>+x[k][1]))}</b></td></tr>`).join('')}</table><p><small>${R.length} partidos de esta liga, usando solo los datos anteriores a cada uno (mínimo 5 por equipo, máximo ${N}). Cuanto más se parezcan las dos columnas, mejor calibrado en promedio. No demuestra que dé ganancias.</small></p></div>`;
 }
-let dia=0;
-const fechaDe=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
+let sel=-1,jor=null;
 const ESTADO={IN_PLAY:'En juego',PAUSED:'Descanso',POSTPONED:'Aplazado',SUSPENDED:'Suspendido',CANCELLED:'Cancelado'};
+const FASE={PLAYOFFS:'Repesca',LAST_16:'Octavos',QUARTER_FINALS:'Cuartos',SEMI_FINALS:'Semifinales',FINAL:'Final',LEAGUE_STAGE:'Fase liga'};
+const logo=(li,t)=>{const u=D.ligas[li].logo;return u?`<img src="${esc(u)}" alt="" width="${t}" height="${t}" style="object-fit:contain;vertical-align:middle;margin-right:6px;background:#fff;border-radius:6px;padding:2px" onerror="this.remove()">`:''};
+const grupo=p=>p[6]?(p[7]&&p[7]!=='REGULAR_SEASON'&&p[7]!=='LEAGUE_STAGE'?`${FASE[p[7]]||p[7]} ${p[6]}`:`Jornada ${p[6]}`):FASE[p[7]]||p[7]||'Partidos';
 function partido(p,li){
- const fin=p[5]==='FINISHED'&&p[3]!==null,hora=new Date(p[0]).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
- return `<button data-l="${li}" data-h="${esc(p[1])}" data-w="${esc(p[2])}">${escudo(p[1],22,li)}${esc(p[1])} <b>${fin?`${p[3]} - ${p[4]}`:'vs'}</b> ${escudo(p[2],22,li)}${esc(p[2])}<br><small>${fin?'Final':ESTADO[p[5]]||hora}</small></button>`;
+ const fin=p[5]==='FINISHED'&&p[3]!==null,f=new Date(p[0]);
+ return `<button data-l="${li}" data-h="${esc(p[1])}" data-w="${esc(p[2])}">${escudo(p[1],22,li)}${esc(p[1])} <b>${fin?`${p[3]} - ${p[4]}`:'vs'}</b> ${escudo(p[2],22,li)}${esc(p[2])}<br><small>${f.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})} · ${fin?'Final':ESTADO[p[5]]||f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</small></button>`;
 }
 function hoy(){
- const chips=[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(n=>`<button data-d="${n}" class="${n===dia?'on':''}">${n?fechaDe(n).toLocaleDateString('es',{weekday:'short',day:'numeric'}):'Hoy'}</button>`).join('');
- const objetivo=fechaDe(dia).toDateString();
- const bloques=D.ligas.map((l,li)=>{const b=(l.agenda||[]).filter(p=>new Date(p[0]).toDateString()===objetivo).map(p=>partido(p,li)).join('');return b?`<h3>${esc(l.nombre)}</h3>${b}`:''}).join('');
- $('hoy').innerHTML=`<div class="dias">${chips}</div><h2>📅 ${fechaDe(dia).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}</h2>${bloques||'<p>No hay partidos de estas ligas en esta fecha.</p>'}`;
+ const chips=`<div class="dias"><button data-lg="-1" class="${sel<0?'on':''}">Hoy</button>${D.ligas.map((l,i)=>`<button data-lg="${i}" class="${sel===i?'on':''}">${logo(i,22)}${esc(l.nombre)}</button>`).join('')}</div>`;
+ let cuerpo;
+ if(sel<0||!D.ligas[sel]){
+  const d=new Date().toDateString();
+  cuerpo='<h2>📅 Partidos de hoy</h2>'+(D.ligas.map((l,li)=>{const b=(l.agenda||[]).filter(p=>new Date(p[0]).toDateString()===d).map(p=>partido(p,li)).join('');return b?`<h3>${logo(li,28)}${esc(l.nombre)}</h3>${b}`:''}).join('')||'<p>Hoy no hay partidos. Toca una competición para ver su temporada.</p>');
+ }else{
+  const ag=D.ligas[sel].agenda||[],grupos=[...new Set(ag.map(grupo))];
+  if(!grupos.includes(jor)){const dist=p=>Math.abs(new Date(p[0])-Date.now());jor=ag.length?grupo(ag.reduce((a,b)=>dist(b)<dist(a)?b:a)):null}
+  cuerpo=`<h2>${logo(sel,40)}${esc(D.ligas[sel].nombre)}</h2><label>Jornada o fase<select id="jor">${grupos.map(g=>`<option ${g===jor?'selected':''}>${esc(g)}</option>`).join('')}</select></label><br>${ag.filter(p=>grupo(p)===jor).map(p=>partido(p,sel)).join('')||'<p>Sin partidos.</p>'}`;
+ }
+ $('hoy').innerHTML=chips+cuerpo;
 }
 const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function buscar(caja,lista){
@@ -162,7 +171,7 @@ function buscar(caja,lista){
 const ver=v=>{document.body.dataset.v=v;window.scrollTo(0,0)};
 function abrir(e){
  const btn=e.target.closest('button');if(!btn)return;
- if(btn.dataset.d!==undefined){dia=+btn.dataset.d;hoy();return}
+ if(btn.dataset.lg!==undefined){sel=+btn.dataset.lg;jor=null;hoy();return}
  $('liga').value=+btn.dataset.l;ligas();
  const x=T.indexOf(btn.dataset.h),y=T.indexOf(btn.dataset.w);if(x<0||y<0)return;
  $('a').value=x;$('b').value=y;pintar();ver('p');
@@ -193,7 +202,7 @@ function pintar(){
 }
 function ligas(){
  T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
- $('a').innerHTML=$('b').innerHTML=opts(T);$('eq').innerHTML=T.map(e=>`<option value="${esc(e)}">`).join('');$('b').value=T.length>1?1:0;pintar();
+ $('a').innerHTML=$('b').innerHTML=opts(T);$('logo').innerHTML=logo(+$('liga').value,36);$('eq').innerHTML=T.map(e=>`<option value="${esc(e)}">`).join('');$('b').value=T.length>1?1:0;pintar();
 }
 let R=[];try{const g=JSON.parse(localStorage.getItem('apuestas'));if(Array.isArray(g))R=g}catch(e){}
 const num=v=>parseFloat(String(v).replace(',','.'));
@@ -227,7 +236,7 @@ fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
  $('liga').onchange=ligas;
- $('hoy').onclick=abrir;
+ $('hoy').onclick=abrir;$('hoy').onchange=e=>{if(e.target.id==='jor'){jor=e.target.value;hoy()}};
  $('menu').onclick=e=>{const v=e.target.dataset.v;if(v)ver(v)};
  $('qa').onchange=()=>buscar('qa','a');$('qb').onchange=()=>buscar('qb','b');
  hoy();apuestas();
