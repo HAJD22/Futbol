@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#eef0fb;--card:#fff;--ink:#17163a;--mute:#66658a;--track:#e4e4f3;--loc:#5b3df5;--vis:#ff5d73;--g:#10a866;--e:#e59a00;--p:#e0364f;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#100f24;--card:#1b1a38;--ink:#efeeff;--mute:#a6a5cc;--track:#2d2b56;--loc:#8d78ff;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(90deg,#5b3df555,var(--bg) 28%,var(--bg) 72%,#ff5d7355) fixed,var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(90deg,#5b3df5,#5b3df566 12%,var(--bg) 30%,var(--bg) 70%,#ff5d7366 88%,#ff5d73) fixed,var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif}
 header{background:linear-gradient(120deg,#4a2fe0,#b23ad6 55%,#ff5d73);color:#fff;padding:24px 16px 56px;text-align:center}
 h1{margin:0;font-size:2rem;font-weight:800}h2{font-size:1.1rem;margin:0 0 12px}
 main{max-width:760px;margin:-36px auto 0;padding:0 12px}
@@ -32,7 +32,7 @@ select,input{display:block;width:100%;font:inherit;padding:10px;border-radius:10
 .pos th,.pos td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--track)}.pos td:nth-child(2){text-align:left}.sl{background:#5b3df533}.sv{background:#ff5d7340}
 button{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
 nav{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:2;background:var(--card);padding:8px;border-radius:14px;margin-bottom:14px;box-shadow:0 6px 20px #1b107030}
-nav button{margin:0;text-align:center;padding:10px 2px;font-weight:600}
+nav button{flex:1 1 0;width:auto;min-width:88px;margin:0;text-align:center;padding:10px 2px;font-weight:600}
 body[data-v=p] nav [data-v=p],body[data-v=c] nav [data-v=c],body[data-v=t] nav [data-v=t],body[data-v=n] nav [data-v=n],body[data-v=r] nav [data-v=r],body[data-v=g] nav [data-v=g]{background:var(--loc);color:#fff}
 [data-t]{display:none}body[data-v=p] [data-t=p],body[data-v=c] [data-t=c],body[data-v=t] [data-t=t],body[data-v=n] [data-t=n],body[data-v=r] [data-t=r],body[data-v=g] [data-t=g]{display:block}body[data-v=g] .sel,body[data-v=g] #out{display:none}body[data-v=n] .sel,body[data-v=r] .sel,body[data-v=r] #out{display:none}
 .dias{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.dias button{width:auto;flex:none;margin:0;text-align:center}.dias .on{background:var(--loc);color:#fff}
@@ -44,7 +44,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <body data-v="n">
 <header><h1>⚽ Forma Fútbol</h1><div id="fecha">Cargando datos…</div></header>
 <main>
-<nav id="menu"><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="r">Apuestas</button><button data-v="g">Guía</button></nav>
+<nav id="menu"><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="r">Apuestas</button><button data-v="g">Guía</button></nav>
 <div class="card grid sel">
 <label>Liga<select id="liga"></select></label>
 <label>🔎 Buscar local<input id="qa" list="eq" placeholder="Escribe el nombre"></label>
