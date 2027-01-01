@@ -23,7 +23,7 @@ for codigo, nombre in LIGAS.items():
               p["score"]["fullTime"]["home"], p["score"]["fullTime"]["away"]]
              for p in todos if p["status"] == "FINISHED" and p["score"]["fullTime"]["home"] is not None]
     proximos = sorted([p["utcDate"], p["homeTeam"]["name"], p["awayTeam"]["name"]]
-                      for p in todos if p["status"] in ("SCHEDULED", "TIMED") and p["homeTeam"]["name"])[:12]
+                      for p in todos if p["status"] in ("SCHEDULED", "TIMED") and p["homeTeam"]["name"])[:40]
     tabla = [[e["position"], e["team"]["name"], e["playedGames"], e["won"], e["draw"], e["lost"],
               e["goalsFor"], e["goalsAgainst"], e["goalDifference"], e["points"]] for e in general["table"]]
     salida["ligas"].append({"nombre": nombre, "partidos": filas, "proximos": proximos, "tabla": tabla,
