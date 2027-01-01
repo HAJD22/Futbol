@@ -33,8 +33,8 @@ select,input{display:block;width:100%;font:inherit;padding:10px;border-radius:10
 button{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
 nav{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--card);padding:8px;border-radius:14px;margin-bottom:14px;box-shadow:0 6px 20px #1b107030}
 nav button{margin:0;text-align:center;padding:10px 2px;font-weight:600}
-body[data-v=p] nav [data-v=p],body[data-v=c] nav [data-v=c],body[data-v=t] nav [data-v=t],body[data-v=n] nav [data-v=n]{background:var(--loc);color:#fff}
-[data-t]{display:none}body[data-v=p] [data-t=p],body[data-v=c] [data-t=c],body[data-v=t] [data-t=t],body[data-v=n] [data-t=n]{display:block}body[data-v=n] .sel{display:none}
+body[data-v=p] nav [data-v=p],body[data-v=c] nav [data-v=c],body[data-v=t] nav [data-v=t],body[data-v=n] nav [data-v=n],body[data-v=r] nav [data-v=r]{background:var(--loc);color:#fff}
+[data-t]{display:none}body[data-v=p] [data-t=p],body[data-v=c] [data-t=c],body[data-v=t] [data-t=t],body[data-v=n] [data-t=n],body[data-v=r] [data-t=r]{display:block}body[data-v=n] .sel,body[data-v=r] .sel,body[data-v=r] #out{display:none}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
 small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
 </style>
@@ -42,7 +42,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <body data-v="p">
 <header><h1>⚽ Forma Fútbol</h1><div id="fecha">Cargando datos…</div></header>
 <main>
-<nav id="menu"><button data-v="p">Partido</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="n">Próximos</button></nav>
+<nav id="menu"><button data-v="p">Partido</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="n">Próximos</button><button data-v="r">Apuestas</button></nav>
 <div class="card grid sel">
 <label>Liga<select id="liga"></select></label>
 <label>🔎 Buscar local<input id="qa" list="eq" placeholder="Escribe el nombre"></label>
@@ -54,6 +54,15 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <label>Partidos del visitante fuera<input id="nb" type="number" min="1" max="38" value="10"></label>
 </div>
 <div data-t="n"><div class="card" id="hoy"></div><div class="card" id="prox"></div></div>
+<div data-t="r">
+<div class="card"><h2>Registrar apuesta</h2><div class="grid">
+<label>Fecha<input id="rf" type="date"></label><label>Partido<input id="rp"></label>
+<label>Mercado<input id="rm" placeholder="Ej.: Más de 1.5"></label><label>Casa<input id="rc"></label>
+<label>Cuota<input id="rq" inputmode="decimal"></label><label>Monto<input id="rs" inputmode="decimal"></label></div>
+<p id="rmsg" role="status"></p><button id="radd">Guardar apuesta</button></div>
+<div class="card" id="rlista" style="overflow-x:auto"></div>
+<div class="card"><h2>Copia de seguridad</h2><p><small>Tus apuestas se guardan solo en este navegador. Copia este texto para respaldarlas, o pega una copia y restaura.</small></p><textarea id="rbk" rows="3" style="width:100%"></textarea><button id="rrest">Restaurar</button></div>
+</div>
 <div id="out"></div>
 <footer>
 <p>Football data provided by the Football-Data.org API</p>
@@ -163,6 +172,34 @@ function ligas(){
  T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
  $('a').innerHTML=$('b').innerHTML=opts(T);$('eq').innerHTML=T.map(e=>`<option value="${esc(e)}">`).join('');$('b').value=T.length>1?1:0;proximos();pintar();
 }
+let R=[];try{const g=JSON.parse(localStorage.getItem('apuestas'));if(Array.isArray(g))R=g}catch(e){}
+const num=v=>parseFloat(String(v).replace(',','.'));
+const ganancia=a=>a.e==='Ganada'?a.s*(a.q-1):a.e==='Perdida'?-a.s:0;
+function guardar(){try{localStorage.setItem('apuestas',JSON.stringify(R))}catch(e){$('rmsg').textContent='No se pudo guardar en este navegador; usa la copia de seguridad.'}tabla()}
+function tabla(){
+ const c=R.filter(a=>a.e==='Ganada'||a.e==='Perdida'),jug=c.reduce((s,a)=>s+a.s,0),neto=c.reduce((s,a)=>s+ganancia(a),0),pend=R.filter(a=>a.e==='Pendiente').reduce((s,a)=>s+a.s,0);
+ $('rlista').innerHTML=`<h2>Resultado real</h2><div class="tiles"><div class="tile ${neto>0?'hi':'lo'}"><b>${neto.toFixed(2)}</b>${neto<0?'Pérdida':'Ganancia'} neta</div><div class="tile lo"><b>${jug.toFixed(2)}</b>Apostado (cerradas)</div><div class="tile lo"><b>${jug?(neto*100/jug).toFixed(1):0}%</b>Rendimiento</div></div>
+ <p>Ganadas ${c.filter(a=>a.e==='Ganada').length} de ${c.length}. En juego: ${pend.toFixed(2)}.</p><table>${R.map((a,i)=>`<tr><td><b>${esc(a.p)}</b><br><small>${esc(a.f)} · ${esc(a.m)} · ${esc(a.c)} · ${a.s} a ${a.q}</small></td><td><select data-i="${i}" aria-label="Resultado">${['Pendiente','Ganada','Perdida','Anulada'].map(e=>`<option ${e===a.e?'selected':''}>${e}</option>`).join('')}</select></td><td>${ganancia(a).toFixed(2)}</td><td><button data-x="${i}" aria-label="Borrar">✕</button></td></tr>`).join('')}</table>`;
+ $('rbk').value=JSON.stringify(R);
+}
+function apuestas(){
+ tabla();
+ $('radd').onclick=()=>{const a={f:$('rf').value,p:$('rp').value.trim(),m:$('rm').value.trim(),c:$('rc').value.trim(),q:num($('rq').value),s:num($('rs').value),e:'Pendiente'};
+  if(!a.p||!(a.q>1)||!(a.s>0)){$('rmsg').textContent='Escribe el partido, una cuota mayor que 1 y un monto mayor que 0.';return}
+  R.unshift(a);$('rmsg').textContent='Apuesta guardada.';['rp','rm','rq','rs'].forEach(i=>$(i).value='');guardar()};
+ $('rlista').onchange=e=>{const i=e.target.dataset.i;if(i!==undefined){R[i].e=e.target.value;guardar()}};
+ $('rlista').onclick=e=>{const i=e.target.dataset.x;if(i!==undefined){R.splice(+i,1);guardar()}};
+ $('rrest').onclick=()=>{try{const g=JSON.parse($('rbk').value);if(!Array.isArray(g)||!g.every(a=>a&&a.p&&a.q>1&&a.s>0))throw 0;
+  R=g.map(a=>({f:String(a.f||''),p:String(a.p),m:String(a.m||''),c:String(a.c||''),q:+a.q,s:+a.s,e:String(a.e||'Pendiente')}));guardar();$('rmsg').textContent='Copia restaurada.'}catch(e){$('rmsg').textContent='Ese texto no es una copia válida.'}};
+}
+setInterval(()=>{fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+ if(!D||d.actualizado===D.actualizado)return;
+ const liga=D.ligas[$('liga').value].nombre,x=T[$('a').value],y=T[$('b').value];D=d;
+ $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
+ $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));$('liga').value=Math.max(0,d.ligas.findIndex(l=>l.nombre===liga));ligas();
+ if(T.includes(x)&&T.includes(y)){$('a').value=T.indexOf(x);$('b').value=T.indexOf(y);pintar()}
+ hoy();
+}).catch(()=>{})},300000);
 fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
@@ -170,7 +207,7 @@ fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('prox').onclick=$('hoy').onclick=abrir;
  $('menu').onclick=e=>{const v=e.target.dataset.v;if(v)ver(v)};
  $('qa').onchange=()=>buscar('qa','a');$('qb').onchange=()=>buscar('qb','b');
- hoy();
+ hoy();apuestas();
  $('out').oninput=e=>{const i=e.target;if(i.dataset.c===undefined)return;const q=parseFloat(i.value.replace(',','.')),j=+i.dataset.c;
   i.nextElementSibling.textContent=q>1&&j?(q>j?' ▲ paga más':' ▼ paga menos'):''};$('na').onchange=()=>{$('nb').value=$('na').value;pintar()};
  $('nb').onchange=()=>{$('na').value=$('nb').value;pintar()};
