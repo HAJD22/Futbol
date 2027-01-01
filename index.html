@@ -35,14 +35,16 @@ nav{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--card);
 nav button{margin:0;text-align:center;padding:10px 2px;font-weight:600}
 body[data-v=p] nav [data-v=p],body[data-v=c] nav [data-v=c],body[data-v=t] nav [data-v=t],body[data-v=n] nav [data-v=n],body[data-v=r] nav [data-v=r]{background:var(--loc);color:#fff}
 [data-t]{display:none}body[data-v=p] [data-t=p],body[data-v=c] [data-t=c],body[data-v=t] [data-t=t],body[data-v=n] [data-t=n],body[data-v=r] [data-t=r]{display:block}body[data-v=n] .sel,body[data-v=r] .sel,body[data-v=r] #out{display:none}
+.dias{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.dias button{width:auto;flex:none;margin:0;text-align:center}.dias .on{background:var(--loc);color:#fff}
+nav button{font-size:.82rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
 small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
 </style>
 </head>
-<body data-v="p">
+<body data-v="n">
 <header><h1>⚽ Forma Fútbol</h1><div id="fecha">Cargando datos…</div></header>
 <main>
-<nav id="menu"><button data-v="p">Partido</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="n">Próximos</button><button data-v="r">Apuestas</button></nav>
+<nav id="menu"><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="r">Apuestas</button></nav>
 <div class="card grid sel">
 <label>Liga<select id="liga"></select></label>
 <label>🔎 Buscar local<input id="qa" list="eq" placeholder="Escribe el nombre"></label>
@@ -53,7 +55,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 <label>Partidos del local en casa<input id="na" type="number" min="1" max="38" value="10"></label>
 <label>Partidos del visitante fuera<input id="nb" type="number" min="1" max="38" value="10"></label>
 </div>
-<div data-t="n"><div class="card" id="hoy"></div><div class="card" id="prox"></div></div>
+<div data-t="n"><div class="card" id="hoy"></div></div>
 <div data-t="r">
 <div class="card"><h2>Registrar apuesta</h2><div class="grid">
 <label>Fecha<input id="rf" type="date"></label><label>Partido<input id="rp"></label>
@@ -129,16 +131,18 @@ function prueba(){
  const pc=x=>(x*100).toFixed(0)+'%';
  return `<div class="card"><h2>Prueba del modelo</h2><table><tr><td><b>Mercado</b></td><td><b>El modelo esperaba</b></td><td><b>Se cumplió</b></td></tr>${['Resultado favorito','Más de 1.5 goles','Más de 2.5 goles','Ambos marcan'].map((n,k)=>`<tr><td>${n}</td><td>${pc(media(R,x=>x[k][0]))}</td><td><b>${pc(media(R,x=>+x[k][1]))}</b></td></tr>`).join('')}</table><p><small>${R.length} partidos de esta liga, usando solo los datos anteriores a cada uno (mínimo 5 por equipo, máximo ${N}). Cuanto más se parezcan las dos columnas, mejor calibrado en promedio. No demuestra que dé ganancias.</small></p></div>`;
 }
-const partido=(p,li,i)=>`<button data-l="${li}" data-p="${i}">${escudo(p[1],22,li)}${esc(p[1])} – ${escudo(p[2],22,li)}${esc(p[2])}<br><small>${new Date(p[0]).toLocaleString('es',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></button>`;
-function proximos(){
- const li=+$('liga').value,l=D.ligas[li].proximos||[];
- $('prox').innerHTML=`<h2>Próximos: ${esc(D.ligas[li].nombre)}</h2>`+(l.slice(0,12).map((p,i)=>partido(p,li,i)).join('')||'<p>No hay partidos programados.</p>');
+let dia=0;
+const fechaDe=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
+const ESTADO={IN_PLAY:'En juego',PAUSED:'Descanso',POSTPONED:'Aplazado',SUSPENDED:'Suspendido',CANCELLED:'Cancelado'};
+function partido(p,li){
+ const fin=p[5]==='FINISHED'&&p[3]!==null,hora=new Date(p[0]).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+ return `<button data-l="${li}" data-h="${esc(p[1])}" data-w="${esc(p[2])}">${escudo(p[1],22,li)}${esc(p[1])} <b>${fin?`${p[3]} - ${p[4]}`:'vs'}</b> ${escudo(p[2],22,li)}${esc(p[2])}<br><small>${fin?'Final':ESTADO[p[5]]||hora}</small></button>`;
 }
 function hoy(){
- const dia=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toDateString()};
- $('hoy').innerHTML=['Hoy','Mañana'].map((titulo,n)=>{
-  const bloques=D.ligas.map((l,li)=>{const b=(l.proximos||[]).map((p,i)=>new Date(p[0]).toDateString()===dia(n)?partido(p,li,i):'').join('');return b?`<h3>${esc(l.nombre)}</h3>${b}`:''}).join('');
-  return `<h2>📅 ${titulo}</h2>${bloques||'<p>No hay partidos programados en estas ligas.</p>'}`}).join('');
+ const chips=[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(n=>`<button data-d="${n}" class="${n===dia?'on':''}">${n?fechaDe(n).toLocaleDateString('es',{weekday:'short',day:'numeric'}):'Hoy'}</button>`).join('');
+ const objetivo=fechaDe(dia).toDateString();
+ const bloques=D.ligas.map((l,li)=>{const b=(l.agenda||[]).filter(p=>new Date(p[0]).toDateString()===objetivo).map(p=>partido(p,li)).join('');return b?`<h3>${esc(l.nombre)}</h3>${b}`:''}).join('');
+ $('hoy').innerHTML=`<div class="dias">${chips}</div><h2>📅 ${fechaDe(dia).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}</h2>${bloques||'<p>No hay partidos de estas ligas en esta fecha.</p>'}`;
 }
 const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function buscar(caja,lista){
@@ -149,11 +153,11 @@ function buscar(caja,lista){
 }
 const ver=v=>{document.body.dataset.v=v;window.scrollTo(0,0)};
 function abrir(e){
- const btn=e.target.closest('[data-p]');if(!btn)return;
- const li=+btn.dataset.l,p=D.ligas[li].proximos[btn.dataset.p];
- $('liga').value=li;ligas();
- if(!T.includes(p[1])||!T.includes(p[2]))return;
- $('a').value=T.indexOf(p[1]);$('b').value=T.indexOf(p[2]);pintar();ver('p');
+ const btn=e.target.closest('button');if(!btn)return;
+ if(btn.dataset.d!==undefined){dia=+btn.dataset.d;hoy();return}
+ $('liga').value=+btn.dataset.l;ligas();
+ const x=T.indexOf(btn.dataset.h),y=T.indexOf(btn.dataset.w);if(x<0||y<0)return;
+ $('a').value=x;$('b').value=y;pintar();ver('p');
 }
 function pintar(){
  const x=T[$('a').value],y=T[$('b').value];
@@ -170,7 +174,7 @@ function pintar(){
 }
 function ligas(){
  T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
- $('a').innerHTML=$('b').innerHTML=opts(T);$('eq').innerHTML=T.map(e=>`<option value="${esc(e)}">`).join('');$('b').value=T.length>1?1:0;proximos();pintar();
+ $('a').innerHTML=$('b').innerHTML=opts(T);$('eq').innerHTML=T.map(e=>`<option value="${esc(e)}">`).join('');$('b').value=T.length>1?1:0;pintar();
 }
 let R=[];try{const g=JSON.parse(localStorage.getItem('apuestas'));if(Array.isArray(g))R=g}catch(e){}
 const num=v=>parseFloat(String(v).replace(',','.'));
@@ -204,7 +208,7 @@ fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
  $('liga').onchange=ligas;
- $('prox').onclick=$('hoy').onclick=abrir;
+ $('hoy').onclick=abrir;
  $('menu').onclick=e=>{const v=e.target.dataset.v;if(v)ver(v)};
  $('qa').onchange=()=>buscar('qa','a');$('qb').onchange=()=>buscar('qb','b');
  hoy();apuestas();
