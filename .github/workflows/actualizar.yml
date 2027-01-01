@@ -4,7 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "0 22 * * *"   # 8:00 a. m. en Brisbane
+    - cron: "*/5 * * * *"   # cada 5 minutos (GitHub puede demorarlo)
+concurrency:
+  group: web
+  cancel-in-progress: false
 permissions:
   contents: read
   pages: write
