@@ -37,14 +37,17 @@ body[data-v=p] nav [data-v=p],body[data-v=c] nav [data-v=c],body[data-v=t] nav [
 [data-t]{display:none}body[data-v=p] [data-t=p],body[data-v=c] [data-t=c],body[data-v=t] [data-t=t],body[data-v=n] [data-t=n],body[data-v=r] [data-t=r],body[data-v=g] [data-t=g],body[data-v=s] [data-t=s]{display:block}body[data-v=s] .sel,body[data-v=s] #out{display:none}body[data-v=g] .sel,body[data-v=g] #out{display:none}body[data-v=n] .sel,body[data-v=r] .sel,body[data-v=r] #out{display:none}
 .dias{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.dias button{width:auto;flex:none;margin:0;text-align:center}.dias .on{background:var(--loc);color:#fff}
 nav button{font-size:.82rem}
+.sub{display:flex;gap:6px;margin-bottom:14px}.sub button{margin:0;text-align:center;font-weight:600;background:var(--card)}
+body[data-s=f] .sub [data-s=f],body[data-s=g] .sub [data-s=g],body[data-s=c] .sub [data-s=c]{background:var(--loc);color:#fff}
+[data-sec]{display:none}body[data-s=f] [data-sec=f],body[data-s=g] [data-sec=g],body[data-s=c] [data-sec=c]{display:block}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{padding:6px 4px;border-bottom:1px solid var(--track)}
 small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding:8px 0 24px}
 </style>
 </head>
-<body data-v="n">
+<body data-v="n" data-s="f">
 <header><h1>⚽ Forma Fútbol</h1><div id="fecha">Cargando datos…</div></header>
 <main>
-<nav id="menu"><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="s">Tendencias</button><button data-v="c">Cuotas</button><button data-v="t">Tabla</button><button data-v="r">Apuestas</button><button data-v="g">Guía</button></nav>
+<nav id="menu"><button data-v="n">Partidos</button><button data-v="p">Análisis</button><button data-v="s">Tendencias</button><button data-v="t">Tabla</button><button data-v="r">Apuestas</button><button data-v="g">Guía</button></nav>
 <div class="card grid sel">
 <label>Liga o copa <span id="logo"></span><select id="liga"></select></label>
 <label>🔎 Buscar local<input id="qa" list="eq" placeholder="Escribe el nombre"></label>
@@ -67,6 +70,7 @@ small,footer{color:var(--mute)}footer{font-size:.85rem;text-align:center;padding
 </div>
 <div data-t="g"><div class="card"><h2>Cómo usar la web</h2>
 <p><b>Partidos:</b> mira los de hoy o elige una competición y una jornada. Toca un partido para analizarlo.</p>
+<p><b>Análisis:</b> tiene tres secciones: Forma, Goles y Cuotas.</p>
 <p><b>Rachas:</b> G ganó, E empató, P perdió. El más reciente va a la izquierda.</p>
 <p><b>Porcentajes:</b> cuántas veces ocurrió algo en los partidos analizados. No es la probabilidad segura del próximo.</p>
 <p><b>Cuota sin margen:</b> 1 dividido por la probabilidad. Si una casa paga más, no significa que vayas a ganar.</p>
@@ -95,7 +99,7 @@ function stats(equipo,lado){
   o15:pc(p=>p[3]+p[4]>1),o25:pc(p=>p[3]+p[4]>2),btts:pc(p=>p[3]>0&&p[4]>0),cero:pc(p=>gc(p)===0)};
 }
 const escudo=(e,t,li)=>{const u=(D.ligas[li??$('liga').value].escudos||{})[e];return u?`<img src="${esc(u)}" alt="" width="${t}" height="${t}" style="object-fit:contain;vertical-align:middle;margin:4px" onerror="this.remove()">`:''};
-const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos${puesto(s.equipo)}</small>${escudo(s.equipo,64)}<div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
+const cab=(s,cls,rol)=>`<div class="card team ${cls}"><small>${rol} · ${s.k} partidos${puesto(s.equipo)}<br>${descanso(s.equipo)}</small>${escudo(s.equipo,64)}<div class="big">${esc(s.equipo)}</div>${s.m.map(p=>`<span class="r ${s.res(p)}">${s.res(p)}</span>`).join('')}</div>`;
 function fila(nombre,x,y,max,suf){
  const t=v=>suf?v+suf:v.toFixed(2);
  return `<div class="row"><p><span>${t(x)}</span><span>${nombre}</span><span>${t(y)}</span></p><div class="bars"><div class="bar"><i style="width:${Math.min(100,x*100/max)}%"></i></div><div class="bar"><i style="width:${Math.min(100,y*100/max)}%"></i></div></div></div>`;
@@ -224,6 +228,36 @@ function golesEquipo(a,b){
  const pc=(s,i,n)=>s.k?Math.round(s.m.filter(p=>p[i]>n).length*100/s.k):0;
  return `<div class="card"><h2>⚽ Goles por equipo</h2>${fila('Marca más de 0.5',pc(a,3,0),pc(b,4,0),100,'%')}${fila('Marca más de 1.5',pc(a,3,1),pc(b,4,1),100,'%')}<small>Izquierda: ${esc(a.equipo)} en casa (${a.k}). Derecha: ${esc(b.equipo)} fuera (${b.k}).</small></div>`;
 }
+function descanso(e){
+ const l=D.ligas[$('liga').value],ult=l.partidos.filter(p=>p[1]===e||p[2]===e).map(p=>p[0]).sort().pop();if(!ult)return '';
+ const prox=(l.agenda||[]).find(g=>(g[1]===e||g[2]===e)&&['SCHEDULED','TIMED'].includes(g[5])&&new Date(g[0])>Date.now());
+ const dias=Math.max(0,Math.round((new Date(prox?prox[0].slice(0,10):new Date().toISOString().slice(0,10))-new Date(ult))/864e5));
+ return prox?`🛌 ${dias} días entre su último partido y el próximo`:`🛌 Último partido hace ${dias} días`;
+}
+function rachas(x,y){
+ const uno=(e,lado)=>{const todos=D.ligas[$('liga').value].partidos.filter(p=>p[1]===e||p[2]===e).sort((a,b)=>b[0].localeCompare(a[0]));
+  const gf=p=>p[1]===e?p[3]:p[4],gc=p=>p[1]===e?p[4]:p[3],cuenta=(m,f)=>{const i=m.findIndex(p=>!f(p));return i<0?m.length:i};
+  const casa=todos.filter(p=>p[lado]===e),donde=lado===1?'en casa':'fuera';
+  const R=[['ganando',todos,p=>gf(p)>gc(p)],['sin perder',todos,p=>gf(p)>=gc(p)],['sin ganar',todos,p=>gf(p)<=gc(p)],['marcando',todos,p=>gf(p)>0],['recibiendo gol',todos,p=>gc(p)>0],['con más de 1.5 goles',todos,p=>p[3]+p[4]>1],['con más de 2.5 goles',todos,p=>p[3]+p[4]>2],['con ambos marcando',todos,p=>p[3]>0&&p[4]>0],['sin perder '+donde,casa,p=>gf(p)>=gc(p)],['marcando '+donde,casa,p=>gf(p)>0]];
+  const txt=R.map(([n,m,f])=>[n,cuenta(m,f)]).filter(r=>r[1]>=3).map(r=>`<li><b>${r[1]}</b> partidos seguidos ${r[0]}</li>`).join('');
+  return `<p><b>${escudo(e,22)}${esc(e)}</b></p><ul>${txt||'<li>Sin rachas de 3 o más.</li>'}</ul>`};
+ return `<div class="card"><h2>🔥 Rachas activas</h2>${uno(x,1)}${uno(y,2)}<small>Solo esta competición. Una racha no hace más probable que continúe.</small></div>`;
+}
+function segundoTiempo(a,b){
+ const dato=(s,lado)=>{const m=s.m.filter(p=>p[5]!=null&&p[6]!=null),f=p=>p[lado===1?3:4],c=p=>p[lado===1?4:3],hf=p=>p[lado===1?5:6],hc=p=>p[lado===1?6:5];
+  const pc=g=>m.length?Math.round(m.filter(g).length*100/m.length):0,g1=p=>p[5]+p[6],g2=p=>p[3]+p[4]-g1(p);
+  return {k:m.length,o05:pc(p=>g2(p)>0),o15:pc(p=>g2(p)>1),mas2:pc(p=>g2(p)>g1(p)),mas1:pc(p=>g1(p)>g2(p)),marca:pc(p=>f(p)-hf(p)>0),
+   gg:pc(p=>hf(p)>hc(p)&&f(p)>c(p)),eg:pc(p=>hf(p)===hc(p)&&f(p)>c(p)),ee:pc(p=>hf(p)===hc(p)&&f(p)===c(p)),rem:pc(p=>hf(p)<hc(p)&&f(p)>=c(p))}};
+ const x=dato(a,1),y=dato(b,2);if(!x.k||!y.k)return '';
+ const F=(n,k)=>fila(n,x[k],y[k],100,'%');
+ return `<div class="card"><h2>⏱️ Segundo tiempo</h2><div class="tiles">${tile('Más de 0.5 goles (2T)',x.o05,y.o05)}${tile('Más de 1.5 goles (2T)',x.o15,y.o15)}</div><br>${F('Marca en 2T','marca')}${F('Más goles en 2T','mas2')}${F('Más goles en 1T','mas1')}<h2>Descanso / final</h2>${F('Gana / gana','gg')}${F('Empata / gana','eg')}${F('Empata / empata','ee')}${F('Pierde al descanso y no pierde','rem')}<small>Visto desde cada equipo. Izquierda en casa, derecha fuera.</small></div>`;
+}
+function perfil(){
+ const F=D.ligas.map(l=>{const m=l.partidos,k=m.length;if(!k)return null;const pc=f=>Math.round(m.filter(f).length*100/k);
+  return {n:l.nombre,k,g:m.reduce((s,p)=>s+p[3]+p[4],0)/k,o:pc(p=>p[3]+p[4]>2),b:pc(p=>p[3]>0&&p[4]>0),l:pc(p=>p[3]>p[4]),e:pc(p=>p[3]===p[4]),v:pc(p=>p[3]<p[4])}}).filter(Boolean).sort((a,b)=>b.g-a.g);
+ const act=D.ligas[$('liga').value].nombre;
+ return `<div class="card" style="overflow-x:auto"><h2>Perfil de las competiciones</h2><table class="pos"><tr>${['#','Competición','PJ','Goles','+2.5','Ambos','Local','Empate','Visita'].map(h=>`<th>${h}</th>`).join('')}</tr>${F.map((f,i)=>`<tr class="${f.n===act?'sl':''}"><td>${i+1}</td><td>${esc(f.n)}</td><td>${f.k}</td><td>${f.g.toFixed(2)}</td><td>${f.o}%</td><td>${f.b}%</td><td>${f.l}%</td><td>${f.e}%</td><td>${f.v}%</td></tr>`).join('')}</table></div>`;
+}
 function pintar(){
  const x=T[$('a').value],y=T[$('b').value];
  if(!x||!y||x===y){$('out').innerHTML='<div class="card">Elige dos equipos distintos con partidos jugados.</div>';return}
@@ -231,14 +265,13 @@ function pintar(){
  if(!a.k||!b.k){$('out').innerHTML='<div class="card">Uno de los equipos todavía no tiene partidos en esa condición.</div>';return}
  const gmax=Math.max(3,a.gf,a.gc,b.gf,b.gc);
  $('out').innerHTML=`<div data-t="p"><div class="duo">${cab(a,'','En casa')}${cab(b,'v','Fuera')}</div>
- <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
- <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',a.o15,b.o15)}${tile('Más de 2.5 goles',a.o25,b.o25)}${tile('Ambos marcan',a.btts,b.btts)}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. La cuota es 100 ÷ porcentaje: la mínima que compensaría si el próximo partido repitiera ese historial. No es una predicción y la muestra es pequeña.</small></p></div>
- ${golesEquipo(a,b)}
- ${primerTiempo(a,b)}
- <div class="card"><h2>Forma general (local y visitante juntos)</h2>${general(x)}${general(y)}<small>El partido más reciente está a la izquierda. Solo liga.</small></div>
- ${cruces(x,y)}${lista(a)}${lista(b)}</div>
- <div data-t="c">${modelo(a,b)}${prueba()}</div>
- <div data-t="t">${clasificacion(x,y)}</div>`;
+ <div class="sub"><button data-s="f">Forma</button><button data-s="g">Goles</button><button data-s="c">Cuotas</button></div>
+ <div data-sec="f"><div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
+ ${rachas(x,y)}<div class="card"><h2>Forma general (local y visitante juntos)</h2>${general(x)}${general(y)}<small>El partido más reciente está a la izquierda.</small></div>${cruces(x,y)}${lista(a)}${lista(b)}</div>
+ <div data-sec="g"><div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',a.o15,b.o15)}${tile('Más de 2.5 goles',a.o25,b.o25)}${tile('Ambos marcan',a.btts,b.btts)}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. La cuota es 100 ÷ porcentaje: la mínima que compensaría si el próximo partido repitiera ese historial. No es una predicción y la muestra es pequeña.</small></p></div>
+ ${golesEquipo(a,b)}${primerTiempo(a,b)}${segundoTiempo(a,b)}</div>
+ <div data-sec="c">${modelo(a,b)}${prueba()}</div></div>
+ <div data-t="t">${perfil()}${clasificacion(x,y)}</div>`;
 }
 function ligas(){
  T=[...new Set(D.ligas[$('liga').value].partidos.flatMap(p=>[p[1],p[2]]))].sort();
@@ -283,6 +316,7 @@ fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('tm').onchange=$('tp').onchange=tendencias;
  $('tlist').onclick=e=>{if(!e.target.closest('button'))return;$('na').value=$('nb').value=5;abrir(e)};
  hoy();apuestas();tendencias();
+ $('out').onclick=e=>{const s=e.target.dataset.s;if(s)document.body.dataset.s=s};
  $('out').oninput=e=>{const i=e.target;if(i.dataset.c===undefined)return;const q=parseFloat(i.value.replace(',','.')),j=+i.dataset.c;
   i.nextElementSibling.textContent=q>1&&j?(q>j?' ▲ paga más':' ▼ paga menos'):''};$('na').onchange=()=>{$('nb').value=$('na').value;pintar()};
  $('nb').onchange=()=>{$('na').value=$('nb').value;pintar()};
