@@ -148,12 +148,18 @@ function partido(p,li){
  const fin=p[5]==='FINISHED'&&p[3]!==null,f=new Date(p[0]);
  return `<button data-l="${li}" data-h="${esc(p[1])}" data-w="${esc(p[2])}">${escudo(p[1],22,li)}${esc(p[1])} <b>${fin?`${p[3]} - ${p[4]}`:'vs'}</b> ${escudo(p[2],22,li)}${esc(p[2])}<br><small>${f.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})} · ${fin?'Final':ESTADO[p[5]]||f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</small></button>`;
 }
+let mas=3,fq='';
 function hoy(){
- const chips=`<div class="dias"><button data-lg="-1" class="${sel<0?'on':''}">Hoy</button>${D.ligas.map((l,i)=>`<button data-lg="${i}" class="${sel===i?'on':''}">${logo(i,22)}${esc(l.nombre)}</button>`).join('')}</div>`;
+ const b=(v,t)=>`<button data-lg="${v}" class="${sel===v?'on':''}">${t}</button>`;
+ const chips=`<div class="dias">${b(-2,'✅ Resultados')}${b(-1,'📅 Hoy')}${b(-3,'⏭️ Próximos')}</div><div class="dias">${D.ligas.map((l,i)=>b(i,logo(i,22)+esc(l.nombre))).join('')}</div>`;
  let cuerpo;
  if(sel<0||!D.ligas[sel]){
-  const d=new Date().toDateString();
-  cuerpo='<h2>📅 Partidos de hoy</h2>'+(D.ligas.map((l,li)=>{const b=(l.agenda||[]).filter(p=>new Date(p[0]).toDateString()===d).map(p=>partido(p,li)).join('');return b?`<h3>${logo(li,28)}${esc(l.nombre)}</h3>${b}`:''}).join('')||'<p>Hoy no hay partidos. Toca una competición para ver su temporada.</p>');
+  const ahora=new Date().toDateString(),q=llano(fq);
+  let todos=D.ligas.flatMap((l,li)=>(l.agenda||[]).map(p=>({p,li})));
+  todos=todos.filter(({p})=>(sel===-2?p[5]==='FINISHED':sel===-3?['SCHEDULED','TIMED'].includes(p[5])&&new Date(p[0])>Date.now():new Date(p[0]).toDateString()===ahora)&&(!q||llano(p[1]+' '+p[2]).includes(q)));
+  todos.sort((x,y)=>sel===-2?y.p[0].localeCompare(x.p[0]):x.p[0].localeCompare(y.p[0]));
+  const dias=[...new Set(todos.map(x=>new Date(x.p[0]).toDateString()))];
+  cuerpo=`<label>🔎 Filtrar por equipo<input id="fq" value="${esc(fq)}" placeholder="Escribe y pulsa Enter"></label>`+(dias.slice(0,mas).map(d=>`<h3>${new Date(d).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}</h3>${todos.filter(x=>new Date(x.p[0]).toDateString()===d).map(x=>`<small>${logo(x.li,16)}${esc(D.ligas[x.li].nombre)}</small>${partido(x.p,x.li)}`).join('')}`).join('')||'<p>No hay partidos.</p>')+(dias.length>mas?'<button data-mas="1">Ver más fechas</button>':'');
  }else{
   const ag=D.ligas[sel].agenda||[],grupos=[...new Set(ag.map(grupo))];
   if(!grupos.includes(jor)){const dist=p=>Math.abs(new Date(p[0])-Date.now());jor=ag.length?grupo(ag.reduce((a,b)=>dist(b)<dist(a)?b:a)):null}
@@ -171,7 +177,8 @@ function buscar(caja,lista){
 const ver=v=>{document.body.dataset.v=v;window.scrollTo(0,0)};
 function abrir(e){
  const btn=e.target.closest('button');if(!btn)return;
- if(btn.dataset.lg!==undefined){sel=+btn.dataset.lg;jor=null;hoy();return}
+ if(btn.dataset.mas){mas+=3;hoy();return}
+ if(btn.dataset.lg!==undefined){sel=+btn.dataset.lg;jor=null;mas=3;hoy();return}
  $('liga').value=+btn.dataset.l;ligas();
  const x=T.indexOf(btn.dataset.h),y=T.indexOf(btn.dataset.w);if(x<0||y<0)return;
  $('a').value=x;$('b').value=y;pintar();ver('p');
@@ -186,6 +193,14 @@ function cruces(x,y){
  const m=D.ligas[$('liga').value].partidos.filter(p=>(p[1]===x&&p[2]===y)||(p[1]===y&&p[2]===x)).sort((a,b)=>b[0].localeCompare(a[0]));
  return `<div class="card"><h2>Enfrentamientos de esta temporada (liga)</h2>${m.map(p=>`<p>${esc(p[1])} <b>${esc(p[3])} - ${esc(p[4])}</b> ${esc(p[2])}<br><small>${esc(p[0])}</small></p>`).join('')||'<p>Todavía no se han enfrentado en la liga esta temporada.</p>'}</div>`;
 }
+function primerTiempo(a,b){
+ const dato=(s,lado)=>{const m=s.m.filter(p=>p[5]!=null&&p[6]!=null),f=p=>p[lado===1?5:6],c=p=>p[lado===1?6:5];
+  const pc=g=>m.length?Math.round(m.filter(g).length*100/m.length):0;
+  return {k:m.length,o05:pc(p=>p[5]+p[6]>0),o15:pc(p=>p[5]+p[6]>1),marca:pc(p=>f(p)>0),gana:pc(p=>f(p)>c(p)),empata:pc(p=>f(p)===c(p)),prom:m.length?m.reduce((s,p)=>s+f(p),0)/m.length:0}};
+ const x=dato(a,1),y=dato(b,2);
+ if(!x.k||!y.k)return '<div class="card"><h2>Primer tiempo</h2><p>No hay datos del primer tiempo para estos equipos.</p></div>';
+ return `<div class="card"><h2>⏱️ Primer tiempo</h2><div class="tiles">${tile('Más de 0.5 goles (1T)',x.o05,y.o05)}${tile('Más de 1.5 goles (1T)',x.o15,y.o15)}</div><br>${fila('Marca en 1T',x.marca,y.marca,100,'%')}${fila('Gana al descanso',x.gana,y.gana,100,'%')}${fila('Empata al descanso',x.empata,y.empata,100,'%')}${fila('Goles propios en 1T',x.prom,y.prom,Math.max(2,x.prom,y.prom))}<small>Izquierda: ${esc(a.equipo)} en casa (${x.k} partidos). Derecha: ${esc(b.equipo)} fuera (${y.k}).</small></div>`;
+}
 function pintar(){
  const x=T[$('a').value],y=T[$('b').value];
  if(!x||!y||x===y){$('out').innerHTML='<div class="card">Elige dos equipos distintos con partidos jugados.</div>';return}
@@ -195,6 +210,7 @@ function pintar(){
  $('out').innerHTML=`<div data-t="p"><div class="duo">${cab(a,'','En casa')}${cab(b,'v','Fuera')}</div>
  <div class="card"><h2>Cara a cara de forma</h2>${fila('Victorias',a.gana,b.gana,100,'%')}${fila('Empates',a.empata,b.empata,100,'%')}${fila('Goles a favor',a.gf,b.gf,gmax)}${fila('Goles en contra',a.gc,b.gc,gmax)}${fila('Portería a cero',a.cero,b.cero,100,'%')}</div>
  <div class="card"><h2>Tendencias de goles (promedio de ambos)</h2><div class="tiles">${tile('Más de 1.5 goles',a.o15,b.o15)}${tile('Más de 2.5 goles',a.o25,b.o25)}${tile('Ambos marcan',a.btts,b.btts)}</div><p><small>Verde: 70% o más. Ámbar: 40 a 69%. Gris: menos de 40%. La cuota es 100 ÷ porcentaje: la mínima que compensaría si el próximo partido repitiera ese historial. No es una predicción y la muestra es pequeña.</small></p></div>
+ ${primerTiempo(a,b)}
  <div class="card"><h2>Forma general (local y visitante juntos)</h2>${general(x)}${general(y)}<small>El partido más reciente está a la izquierda. Solo liga.</small></div>
  ${cruces(x,y)}${lista(a)}${lista(b)}</div>
  <div data-t="c">${modelo(a,b)}${prueba()}</div>
@@ -236,7 +252,7 @@ fetch('datos.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;
  $('fecha').textContent='Actualizado: '+new Date(d.actualizado).toLocaleString('es');
  $('liga').innerHTML=opts(d.ligas.map(l=>l.nombre));
  $('liga').onchange=ligas;
- $('hoy').onclick=abrir;$('hoy').onchange=e=>{if(e.target.id==='jor'){jor=e.target.value;hoy()}};
+ $('hoy').onclick=abrir;$('hoy').onchange=e=>{if(e.target.id==='jor'){jor=e.target.value;hoy()}if(e.target.id==='fq'){fq=e.target.value.trim();mas=3;hoy()}};
  $('menu').onclick=e=>{const v=e.target.dataset.v;if(v)ver(v)};
  $('qa').onchange=()=>buscar('qa','a');$('qb').onchange=()=>buscar('qb','b');
  hoy();apuestas();

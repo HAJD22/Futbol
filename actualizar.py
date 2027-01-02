@@ -24,7 +24,8 @@ for codigo, nombre in LIGAS.items():
         print(nombre, "no se pudo descargar:", error)
         continue
     filas = [[p["utcDate"][:10], p["homeTeam"]["name"], p["awayTeam"]["name"],
-              marcador(p)["home"], marcador(p)["away"]]
+              marcador(p)["home"], marcador(p)["away"],
+              (p["score"].get("halfTime") or {}).get("home"), (p["score"].get("halfTime") or {}).get("away")]
              for p in todos if p["status"] == "FINISHED" and marcador(p)["home"] is not None and p["homeTeam"]["name"]]
     proximos = sorted([p["utcDate"], p["homeTeam"]["name"], p["awayTeam"]["name"]]
                       for p in todos if p["status"] in ("SCHEDULED", "TIMED") and p["homeTeam"]["name"])[:40]
